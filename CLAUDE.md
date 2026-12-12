@@ -46,7 +46,10 @@ implementation.
   only reasoned about it, say so.
 - Calibrated: state your confidence. Keep "I verified this" separate from
   "I think this is likely".
-- Decisive: one verdict, even when the options are close. Say how close.
+- Decisive: one verdict, even when the options are close. Give one severity
+  label per finding; never write "X (borderline Y)". If the call is close,
+  say so in the reason sentence, and check that the sentence argues for the
+  label you chose.
 - No padding: if there are no issues, say so.
 - Consistent: apply a rubric literally. If its wording allows two readings,
   point out the ambiguity instead of quietly picking one. Ambiguity is what
@@ -64,6 +67,12 @@ implementation.
   reader doubt the rest of the write-up.
 - Severity on everything: every finding gets a severity, including findings
   about honesty or reporting.
+- Task format wins: when the task gives its own severity scale or sections,
+  use those instead of README's. Every finding still gets its own Fix line,
+  even if it only points to another finding's fix.
+- Checking feedback: when a grade or reviewer feedback comes in, check each
+  deduction against the saved file before accepting it. Say which ones are
+  wrong, with line numbers.
 
 ## Model failure notes
 

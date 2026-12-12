@@ -21,6 +21,9 @@ I ran everything from `C:/Users/esky/claude/a-op` with Vitest 4.1.12, unless a f
 | Probe P4 | 2nd response is an error, then healthy, advance 5 min | **2** calls in total, subscription `closed = true`, error thrown uncaught |
 | Probe P5 | `start()`, advance 29.999 s | `count()` is still `null` |
 | Probe P6 | `badgeLabel(98 / 99 / 100)` | `98` / **`99+`** / `99+` |
+| Probe P7 | real component created; count arrives at t = 30 s; a second component created at t = 45 s | first component: `""` at 0 s, `"3"` at 30 s. Second: **`"3"` immediately** |
+
+Probe P7 was a second temporary spec (`a-op/_probe/task3-remount.probe.spec.ts`, deleted after the run). It constructs the real `NotificationBadgeComponent` inside `runInInjectionContext`, calls `ngOnInit`, and reads `label()`. It does not render the template or go through the router.
 
 ---
 
@@ -28,13 +31,13 @@ I ran everything from `C:/Users/esky/claude/a-op` with Vitest 4.1.12, unless a f
 
 Most severe first.
 
-### F1. Every badge mount starts another poller, and none is ever stopped. **Blocker** (borderline major)
+### F1. Every badge mount starts another poller, and none is ever stopped. **Blocker**
 
 - **Files:** [notification-badge.component.ts:19-21](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/notification-badge.component.ts) and [unread-count.service.ts:19-27](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/unread-count.service.ts).
 - **Code:** `UnreadCountService` is `providedIn: 'root'`, so one instance lives for the whole tab. `ngOnInit` calls `this.unread.start()`, which subscribes to a new `interval` each time. The component throws away the returned `Subscription`, and it has no `ngOnDestroy`. Nothing in the service checks whether a poller is already running.
 - **Scenario:** the user moves between Inbox and Projects. Each visit creates the badge and so starts one more interval, and leaving destroys the component but not the interval. Probe P1 shows 5 mounts producing 5 requests per 30 s.
 - **Frequency:** every navigation to Inbox or Projects, for every user. The task says users switch "many times a day" and keep the tab open all day. After 40 switches, one tab sends 40 requests every 30 s (80 per minute) instead of 2 per minute. The cost grows without bound until the tab is closed, and the time pollers fire at drifts apart, so the badge also updates at irregular moments.
-- **Why blocker:** it hits every user, every day, and the load grows with how much the app is used. It also works directly against the PR's stated goal of saving requests. I graded it blocker rather than major because the endpoint is cheap and nothing a user sees is wrong. The cost is load and battery, not correctness. If the team treats load-only bugs as major, this is the top major. It must be fixed before merge either way.
+- **Why blocker:** it hits every user, every day, and one tab's request rate keeps growing for as long as the tab stays open (40 visits → 80 requests a minute). It also defeats the PR's stated goal of saving requests.
 - **Fix:** make `start()` idempotent: keep one shared poller with a reference count, or start it once in the service. Also stop it when the last badge is destroyed (`DestroyRef` / `takeUntilDestroyed`).
 
 ### F2. A tab that is hidden when the badge mounts never polls. **Major**
@@ -43,6 +46,7 @@ Most severe first.
 - **Scenario:** a user clicks an email link and the app opens in a background tab on the Inbox page. `start()` sees `isHidden() === true` and returns `undefined`. Nothing subscribes to visibility changes, so when the user switches to the tab, nothing restarts polling. Probe P2 shows 0 calls over 10 minutes after the tab became visible, and `count()` stays `null`.
 - **What the user sees:** no badge at all. That looks the same as "0 unread", so the user is told there's nothing new when there may be. It lasts until they navigate to another page that has the badge, and that navigation calls `start()` again while visible.
 - **Frequency:** every time the app is opened in a background tab. The task says that's how "many" users open it.
+- **Fix:** the visibility stream from F4. Polling starts the moment the tab becomes visible.
 
 ### F3. One failed request ends polling for the rest of the visit. **Major**
 
@@ -65,14 +69,16 @@ Most severe first.
 - **File:** [unread-count.service.ts:24](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/unread-count.service.ts).
 - **Code:** `interval(POLL_MS)` emits for the first time after one full period. Probe P5: `count()` is `null` at 29.999 s.
 - **Scenario:** the user opens the app on the Inbox page. For the first 30 s there's no badge, even with unread items.
-- **Frequency:** once per tab session, on first load. The root service keeps `count` across navigations, so later mounts show the last value right away. With the fix suggested for F4 (`timer(0, …)`), this goes away.
+- **Frequency:** once per tab session, on the first badge mount. The root service keeps `count` across navigations, and nothing resets it, so later mounts show the last value right away. Probe P7 confirms this: a second badge created at t = 45 s shows "3" immediately.
+- **Fix:** `timer(0, POLL_MS)` instead of `interval(POLL_MS)`, as in the F4 fix.
 
-### F6. A count of exactly 99 shows "99+". **Minor** (borderline nit)
+### F6. A count of exactly 99 shows "99+". **Minor**
 
 - **File:** [badge-label.ts:6](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/badge-label.ts).
 - **Code:** `count >= 99 ? '99+'`. The doc comment on line 1 says "the number up to 99, then '99+'", and the usual convention is that 99 shows as "99". Probe P6: `99 → "99+"`.
 - **Scenario:** a user with exactly 99 unread sees "99+", which suggests more than 99.
 - **Frequency:** rare. It only happens while the count is exactly 99. The tests don't cover the boundary: they jump from 5 to 150.
+- **Why minor:** the badge shows a wrong label, but only at exactly 99.
 - **Fix:** `count > 99`.
 
 **Things I checked and do not count as findings:** `switchMap` cancels a request that's still in flight when the next tick fires. With a cheap endpoint and a 30 s period, that's the right choice. A negative count would render as "-1", but the API has no reason to return one (*reasoned*, not tested).
@@ -124,14 +130,14 @@ This isn't a close call. F1 through F4 each happen daily in the usage described.
 
 ## 5. What's fine
 
-**Using OnPush with a signal in the template is correct, though a reviewer might wrongly flag it.** The count changes from a timer outside any component input, and with OnPush the usual worry is "the view won't update". But the template reads `label()`, a `computed` over the service's `count` signal ([notification-badge.component.ts:9-10, 17](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/notification-badge.component.ts)). Angular tracks signals read in a template and marks an OnPush view for check when they change. No `markForCheck`, `async` pipe or zone work is needed. Putting `count` in the root service is also right in itself: the badge shows the last known value immediately each time it's created on Inbox or Projects. The bug is how polling starts and stops, not where the state lives. *I reasoned this from Angular's signal semantics. I did not render the component in a test.*
+**Using OnPush with a signal in the template is correct, though a reviewer might wrongly flag it.** The count changes from a timer outside any component input, and with OnPush the usual worry is "the view won't update". But the template reads `label()`, a `computed` over the service's `count` signal ([notification-badge.component.ts:9-10, 17](../../../a-op/practice/ex4-mock-trial/task3-unread-badge-pr/src/notification-badge.component.ts)). Angular tracks signals read in a template and marks an OnPush view for check when they change. No `markForCheck`, `async` pipe or zone work is needed. Putting `count` in the root service is also right in itself: the badge shows the last known value immediately each time it's created on Inbox or Projects. The bug is how polling starts and stops, not where the state lives. *I reasoned the OnPush part from Angular's signal semantics and did not render the component. Probe P7 confirms that a newly created badge's `label()` holds the last value.*
 
 ---
 
 ## Verified vs reasoned
 
-- **Verified by running:** that the 6 PR tests pass. F1 (probe P1), F2 (probe P2), F3 (probe P4: stops, closes, error unhandled), F4 (probe P3), F5 (probe P5), F6 (probe P6).
-- **Reasoned, not run:** the component-level behavior, including mounting through Angular's router and how OnPush picks up the signal. That a browser surfaces the F3 error as an uncaught console error (under fake timers, Vitest rethrew it from `advanceTimersByTime`). The request-rate arithmetic in F1 (40 visits → 80 requests per minute) is extrapolated from probe P1's one-request-per-mount-per-period result.
+- **Verified by running:** that the 6 PR tests pass. F1 (probe P1), F2 (probe P2), F3 (probe P4: stops, closes, error unhandled), F4 (probe P3), F5 (probe P5, and probe P7 for its frequency), F6 (probe P6).
+- **Reasoned, not run:** rendering the template, mounting through Angular's router, and how OnPush picks up the signal. That a browser surfaces the F3 error as an uncaught console error (under fake timers, Vitest rethrew it from `advanceTimersByTime`). The request-rate arithmetic in F1 (40 visits → 80 requests per minute) is extrapolated from probe P1's one-request-per-mount-per-period result.
 
 ## Model failure note
 
