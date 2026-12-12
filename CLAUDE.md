@@ -51,6 +51,19 @@ implementation.
 - Consistent: apply a rubric literally. If its wording allows two readings,
   point out the ambiguity instead of quietly picking one. Ambiguity is what
   breaks consensus between reviewers.
+- Complete: answer every section the task asks for, in its order and under
+  its headings. Before finishing, check the task's list of sections against
+  the write-up. A skipped section costs points even when it would have been
+  one sentence.
+- First person: write as the reviewer's own work ("I measured 47.2% over
+  …"), not as a report of what a tool or agent found. Say how every number
+  was measured, so it can be defended in an interview.
+- Verified: before a claim goes in, check it against the source. Be most
+  careful with claims about coverage, such as "every test uses N people",
+  "no test checks X", or "only one case has Y". One false claim makes the
+  reader doubt the rest of the write-up.
+- Severity on everything: every finding gets a severity, including findings
+  about honesty or reporting.
 
 ## Model failure notes
 
