@@ -46,11 +46,33 @@ implementation.
   only reasoned about it, say so.
 - Calibrated: state your confidence. Keep "I verified this" separate from
   "I think this is likely".
-- Decisive: one verdict, even when the options are close. Say how close.
+- Decisive: one verdict, even when the options are close. Give one severity
+  label per finding; never write "X (borderline Y)". If the call is close,
+  say so in the reason sentence, and check that the sentence argues for the
+  label you chose.
 - No padding: if there are no issues, say so.
 - Consistent: apply a rubric literally. If its wording allows two readings,
   point out the ambiguity instead of quietly picking one. Ambiguity is what
   breaks consensus between reviewers.
+- Complete: answer every section the task asks for, in its order and under
+  its headings. Before finishing, check the task's list of sections against
+  the write-up. A skipped section costs points even when it would have been
+  one sentence.
+- First person: write as the reviewer's own work ("I measured 47.2% over
+  …"), not as a report of what a tool or agent found. Say how every number
+  was measured, so it can be defended in an interview.
+- Verified: before a claim goes in, check it against the source. Be most
+  careful with claims about coverage, such as "every test uses N people",
+  "no test checks X", or "only one case has Y". One false claim makes the
+  reader doubt the rest of the write-up.
+- Severity on everything: every finding gets a severity, including findings
+  about honesty or reporting.
+- Task format wins: when the task gives its own severity scale or sections,
+  use those instead of README's. Every finding still gets its own Fix line,
+  even if it only points to another finding's fix.
+- Checking feedback: when a grade or reviewer feedback comes in, check each
+  deduction against the saved file before accepting it. Say which ones are
+  wrong, with line numbers.
 
 ## Model failure notes
 
