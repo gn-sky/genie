@@ -1,0 +1,68 @@
+Your SWE Trial: What to Expect
+No preparation is needed. This page explains the steps and how to do well. It takes about 4 minutes to
+read.
+The steps
+1. Trial (about 2 hours). A hands-on review in a private workspace (VS Code in your browser). You
+won't write code. First you judge 4 attempts by AI coding agents at real issues from well-known
+open-source Python projects (about 45 minutes). Then you review one real pull request against its
+spec, the RFP file in your workspace (about 75 minutes). Throughout, you look for bugs in the code
+and for places where the AI model's judgement was off. You pick the language for the review when
+you open your link: Python, TypeScript, JavaScript, Java, Go, C++ or Rust. The agent attempts are in
+Python whichever language you pick. Your link doesn't expire. The trial is timed: you have 24 hours
+once the workspace opens. To step away, press Pause; that stops the clock. When time runs out, your
+work is submitted automatically.
+2. Voice session (about 70 minutes), right after you submit. When you submit the trial, a Start
+Part 2 now button appears. Part 2 is one voice conversation with our AI interviewer. First you walk
+through decisions you made in the trial: your trial appears on screen next to the call, with your files
+and every note you wrote, and it moves to each item as you get to it. Then come questions about
+your own work and how you use AI tools.
+3. Intro call (30 minutes). A short call with the Massive team about the role, the client and your
+background. It's required. Book it before or after the trial with the link in your email.
+4. Decision. We review your trial and your voice session together. The client then reviews the results.
+If it's a fit, we follow up about onboarding.
+Before you start
+Block about 3 hours in one go: the trial, then the voice session straight after it.
+Set up: a quiet place, a laptop or desktop with a current Chrome, a reliable connection, and a
+working microphone and webcam. The voice session is recorded on video. A large screen helps,
+because you'll have files side by side.
+Know the workspace: the trial session is recorded. The internet is off inside it, and there is no
+build environment, so you read the tests instead of running them. Your marks save as you go.
+How to do well in the trial
+Follow the Task panel, one step at a time. Spend about 45 minutes on the agent attempts, then
+move on to the review even if you're unsure: the review needs most of the time. Submit ends the
+whole trial, so press it only when both halves are done.
+Judge each AI attempt on correctness and intent, not style. Read the issue as a contract,
+including its constraints, and decide what a correct fix must do before you open the attempt. A fix
+counts only if it works in general, not just for the example in the issue. Treat "does it fix the issue?"
+and "would the tests pass?" as separate questions: a correct fix can fail the tests, and a wrong one
+can pass them. For how the agent got there, check what the transcript or diff actually shows.
+Review against the spec, not your taste. An issue is a place where the diff gets a requirement
+of the RFP wrong or does something it forbids. Some code that looks suspicious is fine under the RFP,
+so check the RFP before you mark anything.
+For every finding, give the four basics: where it is (select only the lines that are wrong), what
+is wrong, why it matters and how severe it is. Critical means a secret or security boundary is
+exposed, data the user already had is destroyed or corrupted, or the main path breaks for most
+users. Major is any other wrong behaviour. Minor means the behaviour is correct and the problem is
+naming, comments, docs or style.
+Be precise rather than prolific. Write one note per issue, and list any other places it appears in
+that same note. Say what's wrong, why it matters and what shows it (a test, a diff hunk, a transcript
+step or the spec); for the AI attempts, say how confident you are, and if a call is close, argue both
+sides. The workspace checks your notes before you submit.
+Use the assistant to understand code, not to judge it. The workspace has an assistant
+(✻ Claude Code, bottom right). In the workspace's own words, it is there "to explain code. It won't
+judge attempts or find issues for you. Your notes must be your own." Write every note in your own
+words.
+How to do well in the voice session
+Explain your reasoning out loud. Say what you looked at, what you concluded and why. Your trial
+is on screen, so you can read your own notes while you answer.
+Be concrete. Name the file, the test, the input or the transcript step that decided your call.
+It's fine to say you're unsure, or that you don't remember. You can also change your mind; just
+say why. The interviewer can't tell you how the trial was graded: the session is about how you
+reasoned.
+Be clear about tools. Using the assistant in the trial was allowed. You may be asked which parts
+you checked yourself, and how.
+Talk about your own work like a conference talk. You won't need anything confidential,
+renaming systems is fine, and you'll never be asked to share code or your screen. Being specific
+means mechanisms, numbers, decisions and failures. For AI tools, describe what you actually use
+day to day: the tools and models, anything you've built around them, and where they go wrong.
+If your link, the workspace or the voice session has a problem, reply to the email that sent you the link.
